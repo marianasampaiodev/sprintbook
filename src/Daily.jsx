@@ -12,7 +12,7 @@ function Suggestions({ items, onInsert }) {
   ));
 }
 
-export default function Daily({ S, onField }) {
+export default function Daily({ S, onField, onSave }) {
   const [date, setDate] = useState(today()); // data da daily em edição
   const entry = S.dailies[date] || {};
   const doneYesterday = S.tasks.filter(t => t.done_at === addDays(date, -1));
@@ -33,11 +33,12 @@ export default function Daily({ S, onField }) {
           <input type="date" value={date} onChange={e => setDate(e.target.value || today())} style={{ width: 'auto' }} />
           <label>O que fiz ontem</label>
           <textarea value={entry.yesterday || ''} onChange={e => onField(date, 'yesterday', e.target.value)} />
-          <label>O que vou fazer hoje</label>
-          <textarea value={entry.today || ''} onChange={e => onField(date, 'today', e.target.value)} />
-          <label>Bloqueios</label>
-          <textarea value={entry.blockers || ''} onChange={e => onField(date, 'blockers', e.target.value)} />
-          <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>Salvo automaticamente.</div>
+          <label>O que fiz hoje</label>
+          <textarea value={entry.today || entry.done || ''} onChange={e => onField(date, 'today', e.target.value)} />
+          <div className="row" style={{ marginTop: 12 }}>
+            <button className="btn pri" onClick={onSave}>Salvar daily</button>
+            <span className="muted" style={{ fontSize: 13 }}>As alterações também são salvas automaticamente.</span>
+          </div>
         </div>
         <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
           <div className="panel"><h3>Concluídas ontem</h3><Suggestions items={doneYesterday} onInsert={t => insert('yesterday', t)} /></div>
@@ -54,8 +55,7 @@ export default function Daily({ S, onField }) {
               return (
                 <div className="panel" key={k}>
                   <b>{br(k)}</b>
-                  <div className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{x.today || x.yesterday || '(vazio)'}</div>
-                  {x.blockers && <div style={{ color: 'var(--bad)', fontSize: 14, whiteSpace: 'pre-wrap' }}>Bloqueio: {x.blockers}</div>}
+                  <div className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{x.today || x.done || x.yesterday || '(vazio)'}</div>
                 </div>
               );
             })}

@@ -4,7 +4,7 @@ import { supabase } from './supabase';
 const TABLE = 'sprintbook_state';
 
 // Funciona como useState, mas carrega e grava no Supabase.
-// Devolve [valor, setValor, status]. valor = null enquanto carrega.
+// Devolve [valor, setValor, status, saveNow]. valor = null enquanto carrega.
 // status: 'loading' | 'saving' | 'saved' | 'error'
 export function useCloudState(userId, legacyKey, initial, isValid) {
   const [value, setValue] = useState(null);
@@ -24,6 +24,12 @@ export function useCloudState(userId, legacyKey, initial, isValid) {
     if (error) { dirty.current = true; setStatus('error'); }   // tenta de novo na próxima mudança
     else if (!dirty.current) setStatus('saved');                // se mudou durante o envio, o próximo ciclo cuida
   }, [userId]);
+
+  const saveNow = useCallback(async data => {
+    latest.current = data;
+    dirty.current = true;
+    await save();
+  }, [save]);
 
   // 1) Carregar ao abrir
   useEffect(() => {
@@ -73,5 +79,5 @@ export function useCloudState(userId, legacyKey, initial, isValid) {
     return () => document.removeEventListener('visibilitychange', onHide);
   }, [save]);
 
-  return [value, setValue, status];
+  return [value, setValue, status, saveNow];
 }

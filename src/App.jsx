@@ -8,10 +8,10 @@ import ImageViewer from './ImageViewer';
 import { PriorityFlag, TagBadge, TaskDate } from './TaskBadges';
 import Daily from './Daily';
 import Today from './Today';
-import { KEY, COLS, TABS, seed, today, br, withDone } from './utils';
+import { KEY, COLS, TABS, seed, today, addDays, br, withDone } from './utils';
 
 // ---------- App principal (recebe os dados já carregados da nuvem) ----------
-function Sprintbook({ S, setS, status, user, onLogout }) {
+function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   const [theme, toggleTheme] = useTheme();           // tema atual + função para alternar
   const [taskDlg, setTaskDlg] = useState(null);       // null = fechado | {} = nova | task = editar
   const [sprintDlg, setSprintDlg] = useState(false);  // modal de nova sprint
@@ -86,6 +86,19 @@ function Sprintbook({ S, setS, status, user, onLogout }) {
     setS(p => ({ ...p, log: { ...(p.log || {}), [date]: [...((p.log || {})[date] || []), entry] } }));
   const removeLog = (date, id) =>
     setS(p => ({ ...p, log: { ...(p.log || {}), [date]: ((p.log || {})[date] || []).filter(e => e.id !== id) } }));
+  const addToDaily = (date, text) =>
+    setS(p => {
+      const entry = p.dailies[date] || {};
+      const field = date === addDays(today(), 1) ? 'yesterday' : 'today';
+      const current = entry[field] || '';
+      return {
+        ...p,
+        dailies: {
+          ...p.dailies,
+          [date]: { ...entry, [field]: `${current}${current && !current.endsWith('\n') ? '\n' : ''}- ${text}\n` },
+        },
+      };
+    });
 
   // ---------- Barra da sprint (progresso) ----------
   // Progresso da sprint baseado na quantidade de tasks por status
@@ -246,8 +259,8 @@ function Sprintbook({ S, setS, status, user, onLogout }) {
   const views = {
     board,
     backlog,
-    daily: <Daily S={S} onField={setDailyField} />,
-    today: <Today S={S} onAdd={addLog} onRemove={removeLog} />,
+    daily: <Daily S={S} onField={setDailyField} onSave={() => saveNow(S)} />,
+    today: <Today S={S} onAdd={addLog} onRemove={removeLog} onAddToDaily={addToDaily} />,
     hist,
   };
 
@@ -358,7 +371,7 @@ const isValid = d => Array.isArray(d.sprints) && Array.isArray(d.tasks) && d.dai
 
 export default function App({ user, onLogout }) {
   // Carrega do Supabase; na 1ª vez aproveita o que estava no localStorage (chave KEY) ou usa o seed
-  const [S, setS, status] = useCloudState(user.id, KEY, seed, isValid);
+  const [S, setS, status, saveNow] = useCloudState(user.id, KEY, seed, isValid);
 
   // Ainda sem dados: carregando, ou falhou (nesse caso nada é sobrescrito)
   if (!S) {
@@ -376,5 +389,5 @@ export default function App({ user, onLogout }) {
     );
   }
 
-  return <Sprintbook S={S} setS={setS} status={status} user={user} onLogout={onLogout} />;
+  return <Sprintbook S={S} setS={setS} status={status} saveNow={saveNow} user={user} onLogout={onLogout} />;
 }
