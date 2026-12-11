@@ -14,6 +14,7 @@ function Suggestions({ items, onInsert }) {
 
 export default function Daily({ S, onField, onSave, onDelete }) {
   const [date, setDate] = useState(today()); // data da daily em edição
+  const [saveState, setSaveState] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
   const editorRef = useRef(null);
   const entry = S.dailies[date] || {};
   const hasSaved = Boolean(S.dailies[date]);
@@ -23,13 +24,26 @@ export default function Daily({ S, onField, onSave, onDelete }) {
 
   const editDaily = k => {
     setDate(k);
+    setSaveState('idle');
     editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   // Acrescenta "- título" no final do campo
   const insert = (field, text) => {
     const cur = entry[field] || '';
+    setSaveState('idle');
     onField(date, field, cur + (cur && !cur.endsWith('\n') ? '\n' : '') + '- ' + text + '\n');
+  };
+
+  const handleField = (field, value) => {
+    setSaveState('idle');
+    onField(date, field, value);
+  };
+
+  const handleSave = async () => {
+    setSaveState('saving');
+    const ok = await onSave(date);
+    setSaveState(ok ? 'saved' : 'error');
   };
 
   return (
@@ -37,20 +51,24 @@ export default function Daily({ S, onField, onSave, onDelete }) {
       <div className="grid2" ref={editorRef}>
         <div className="panel">
           <h3>Daily de {br(date)}</h3>
-          <input type="date" value={date} onChange={e => setDate(e.target.value || today())} style={{ width: 'auto' }} />
+          <input type="date" value={date} onChange={e => { setDate(e.target.value || today()); setSaveState('idle'); }} style={{ width: 'auto' }} />
           <label>O que fiz ontem</label>
-          <textarea value={entry.yesterday || ''} onChange={e => onField(date, 'yesterday', e.target.value)} />
+          <textarea value={entry.yesterday || ''} onChange={e => handleField('yesterday', e.target.value)} />
           <label>O que fiz hoje</label>
-          <textarea value={entry.today || entry.done || ''} onChange={e => onField(date, 'today', e.target.value)} />
+          <textarea value={entry.today || entry.done || ''} onChange={e => handleField('today', e.target.value)} />
           <div className="row" style={{ marginTop: 12 }}>
-            <button className="btn pri" onClick={onSave}>Salvar daily</button>
+            <button type="button" className="btn pri" disabled={saveState === 'saving'} onClick={handleSave}>
+              {saveState === 'saving' ? 'Salvando…' : 'Salvar daily'}
+            </button>
             {hasSaved && (
               <button type="button" className="btn danger"
                 onClick={() => confirm(`Excluir a daily de ${br(date)}?`) && onDelete(date)}>
                 Excluir daily
               </button>
             )}
-            <span className="muted" style={{ fontSize: 13 }}>As alterações também são salvas automaticamente.</span>
+            {saveState === 'saved' && <span style={{ color: 'var(--ok)', fontSize: 13, fontWeight: 600 }}>Daily salva!</span>}
+            {saveState === 'error' && <span role="alert" style={{ color: 'var(--bad)', fontSize: 13, fontWeight: 600 }}>Erro ao salvar. Tente novamente.</span>}
+            {saveState === 'idle' && <span className="muted" style={{ fontSize: 13 }}>As alterações também são salvas automaticamente.</span>}
           </div>
         </div>
         <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>

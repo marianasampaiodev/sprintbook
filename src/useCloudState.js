@@ -15,20 +15,21 @@ export function useCloudState(userId, legacyKey, initial, isValid) {
 
   // Envia o valor atual para o Supabase (cria a linha ou atualiza)
   const save = useCallback(async () => {
-    if (!dirty.current) return;
+    if (!dirty.current) return true;
     dirty.current = false;
     setStatus('saving');
     const { error } = await supabase.from(TABLE).upsert({
       user_id: userId, data: latest.current, updated_at: new Date().toISOString(),
     });
-    if (error) { dirty.current = true; setStatus('error'); }   // tenta de novo na próxima mudança
-    else if (!dirty.current) setStatus('saved');                // se mudou durante o envio, o próximo ciclo cuida
+    if (error) { dirty.current = true; setStatus('error'); return false; } // tenta de novo na próxima mudança
+    if (!dirty.current) setStatus('saved');                                 // se mudou durante o envio, o próximo ciclo cuida
+    return true;
   }, [userId]);
 
   const saveNow = useCallback(async data => {
     latest.current = data;
     dirty.current = true;
-    await save();
+    return await save();
   }, [save]);
 
   // 1) Carregar ao abrir

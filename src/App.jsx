@@ -106,6 +106,22 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   const setDailyField = (date, field, value) =>
     setS(p => ({ ...p, dailies: { ...p.dailies, [date]: { ...(p.dailies[date] || {}), [field]: value } } }));
 
+  // Salva explicitamente a daily da data atual (garante entrada em S.dailies e persiste na nuvem)
+  const saveDaily = async date => {
+    const entry = S.dailies[date] || {};
+    const nextEntry = {
+      ...entry,
+      yesterday: entry.yesterday || '',
+      today: entry.today || entry.done || '',
+    };
+    const nextState = {
+      ...S,
+      dailies: { ...S.dailies, [date]: nextEntry },
+    };
+    setS(nextState);
+    return await saveNow(nextState);
+  };
+
   // Exclui uma daily salva
   const deleteDaily = date =>
     setS(p => {
@@ -273,7 +289,7 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   const views = {
     board,
     backlog,
-    daily: <Daily S={S} onField={setDailyField} onSave={() => saveNow(S)} onDelete={deleteDaily} />,
+    daily: <Daily S={S} onField={setDailyField} onSave={saveDaily} onDelete={deleteDaily} />,
     hist,
   };
   const activeView = views[S.view] ? S.view : 'board';
