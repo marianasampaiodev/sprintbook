@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { today, addDays, uid } from './utils';
 
-export default function SprintDialog({ nextNumber, onSave, onClose }) {
+export default function SprintDialog({ sprint, nextNumber, onSave, onClose }) {
   const ref = useRef(null);
-  const [f, setF] = useState({ name: `Sprint ${nextNumber}`, goal: '', start: today(), end: addDays(today(), 13) });
+  const editing = !!sprint?.id;
+  const [f, setF] = useState({
+    name: sprint?.name ?? `Sprint ${nextNumber}`,
+    goal: sprint?.goal ?? '',
+    start: sprint?.start ?? today(),
+    end: sprint?.end ?? addDays(today(), 13),
+  });
   const set = k => e => setF({ ...f, [k]: e.target.value });
   useEffect(() => { ref.current.showModal(); }, []);
 
   return (
     <dialog ref={ref} onClose={onClose}>
       <div className="dialog-heading">
-        <span className="eyebrow">NOVO CICLO DE TRABALHO</span>
-        <h2>Nova sprint</h2>
-        <p>Escolha um objetivo e o período para sua próxima entrega.</p>
+        <span className="eyebrow">{editing ? 'ATUALIZE A SPRINT' : 'NOVO CICLO DE TRABALHO'}</span>
+        <h2>{editing ? 'Editar sprint' : 'Nova sprint'}</h2>
+        <p>{editing ? 'Atualize o nome, objetivo ou período da sprint.' : 'Escolha um objetivo e o período para sua próxima entrega.'}</p>
       </div>
-      <label>Nome</label><input value={f.name} onChange={set('name')} />
+      <label>Nome</label><input value={f.name} onChange={set('name')} autoFocus />
       <label>Objetivo</label><textarea style={{ minHeight: 60 }} value={f.goal} onChange={set('goal')} />
       <div className="two">
         <div><label>Início</label><input type="date" value={f.start} onChange={set('start')} /></div>
@@ -22,7 +28,9 @@ export default function SprintDialog({ nextNumber, onSave, onClose }) {
       </div>
       <div className="row" style={{ marginTop: 18, justifyContent: 'flex-end' }}>
         <button className="btn" onClick={() => ref.current.close()}>Cancelar</button>
-        <button className="btn pri" onClick={() => f.name.trim() && onSave({ ...f, name: f.name.trim(), id: uid(), closed: false })}>Criar sprint</button>
+        <button className="btn pri" onClick={() => f.name.trim() && onSave({ ...sprint, ...f, name: f.name.trim(), id: sprint?.id || uid(), closed: sprint?.closed ?? false })}>
+          {editing ? 'Salvar alterações' : 'Criar sprint'}
+        </button>
       </div>
     </dialog>
   );

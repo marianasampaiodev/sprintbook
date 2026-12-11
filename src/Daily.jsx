@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { today, addDays, br } from './utils';
 
 // Lista de sugestões (tasks) com botão "Inserir"
@@ -14,10 +14,16 @@ function Suggestions({ items, onInsert }) {
 
 export default function Daily({ S, onField, onSave }) {
   const [date, setDate] = useState(today()); // data da daily em edição
+  const editorRef = useRef(null);
   const entry = S.dailies[date] || {};
   const doneYesterday = S.tasks.filter(t => t.done_at === addDays(date, -1));
   const doing = S.tasks.filter(t => t.status === 'doing');
-  const past = Object.keys(S.dailies).filter(k => k !== date).sort().reverse().slice(0, 6);
+  const past = Object.keys(S.dailies).filter(k => k !== date).sort().reverse();
+
+  const editDaily = k => {
+    setDate(k);
+    editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Acrescenta "- título" no final do campo
   const insert = (field, text) => {
@@ -27,7 +33,7 @@ export default function Daily({ S, onField, onSave }) {
 
   return (
     <>
-      <div className="grid2">
+      <div className="grid2" ref={editorRef}>
         <div className="panel">
           <h3>Daily de {br(date)}</h3>
           <input type="date" value={date} onChange={e => setDate(e.target.value || today())} style={{ width: 'auto' }} />
@@ -52,10 +58,19 @@ export default function Daily({ S, onField, onSave }) {
           <div className="list">
             {past.map(k => {
               const x = S.dailies[k];
+              const yesterdayText = x.yesterday?.trim();
+              const todayText = (x.today || x.done)?.trim();
               return (
                 <div className="panel" key={k}>
-                  <b>{br(k)}</b>
-                  <div className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{x.today || x.done || x.yesterday || '(vazio)'}</div>
+                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                    <b>{br(k)}</b>
+                    <button type="button" className="btn" onClick={() => editDaily(k)}>Editar</button>
+                  </div>
+                  <div className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>
+                    {yesterdayText && <div><strong>Ontem:</strong> {yesterdayText}</div>}
+                    {todayText && <div><strong>Hoje:</strong> {todayText}</div>}
+                    {!yesterdayText && !todayText && '(vazio)'}
+                  </div>
                 </div>
               );
             })}

@@ -17,7 +17,7 @@ export const KEY = 'sprintbook:v1'; // chave do localStorage
 export const COLS = [['todo', 'A fazer'], ['doing', 'Em andamento'], ['review', 'Em review'], ['done', 'Feito']];
 export const PRIO = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
 export const TAGS = { bug: 'Bug', backlog: 'Backlog' };
-export const TABS = [['board', 'Board'], ['backlog', 'Backlog'], ['daily', 'Daily'], ['today', 'Hoje'], ['hist', 'Histórico']];
+export const TABS = [['board', 'Board'], ['backlog', 'Backlog'], ['daily', 'Daily'], ['hist', 'Histórico']];
 // Garante que done_at só existe quando a task está em "Feito"
 export const withDone = t => ({ ...t, done_at: t.status === 'done' ? t.done_at || today() : null });
 

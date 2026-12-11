@@ -7,14 +7,13 @@ import SprintDialog from './SprintDialog';
 import ImageViewer from './ImageViewer';
 import { PriorityFlag, TagBadge, TaskDate } from './TaskBadges';
 import Daily from './Daily';
-import Today from './Today';
-import { KEY, COLS, TABS, seed, today, addDays, br, withDone } from './utils';
+import { KEY, COLS, TABS, seed, today, br, withDone } from './utils';
 
 // ---------- App principal (recebe os dados já carregados da nuvem) ----------
 function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   const [theme, toggleTheme] = useTheme();           // tema atual + função para alternar
   const [taskDlg, setTaskDlg] = useState(null);       // null = fechado | {} = nova | task = editar
-  const [sprintDlg, setSprintDlg] = useState(false);  // modal de nova sprint
+  const [sprintDlg, setSprintDlg] = useState(null);   // null = fechado | {} = nova | sprint = editar
   const [overCol, setOverCol] = useState(null);       // coluna destacada durante o drag
   const [viewer, setViewer] = useState(null);         // null = fechado | { src, title } = imagem em tela cheia
 
@@ -57,10 +56,18 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   const pullToSprint = id =>
     setS(p => ({ ...p, tasks: p.tasks.map(t => (t.id === id ? { ...t, sprint: p.cur, status: 'todo' } : t)) }));
 
-  // Cria uma sprint e já seleciona ela
+  // Cria ou atualiza uma sprint
   const saveSprint = s => {
-    setS(p => ({ ...p, sprints: [...p.sprints, s], cur: s.id, view: 'board' }));
-    setSprintDlg(false);
+    setS(p => {
+      const exists = p.sprints.some(x => x.id === s.id);
+      return {
+        ...p,
+        sprints: exists ? p.sprints.map(x => (x.id === s.id ? s : x)) : [...p.sprints, s],
+        cur: s.id,
+        view: exists ? p.view : 'board',
+      };
+    });
+    setSprintDlg(null);
   };
 
   // Encerra a sprint: tasks não concluídas voltam pro backlog
@@ -80,25 +87,6 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   // Atualiza um campo da daily de uma data
   const setDailyField = (date, field, value) =>
     setS(p => ({ ...p, dailies: { ...p.dailies, [date]: { ...(p.dailies[date] || {}), [field]: value } } }));
-
-  // Anotações da aba "Hoje". S.log pode não existir em dados antigos, por isso o "|| {}"
-  const addLog = (date, entry) =>
-    setS(p => ({ ...p, log: { ...(p.log || {}), [date]: [...((p.log || {})[date] || []), entry] } }));
-  const removeLog = (date, id) =>
-    setS(p => ({ ...p, log: { ...(p.log || {}), [date]: ((p.log || {})[date] || []).filter(e => e.id !== id) } }));
-  const addToDaily = (date, text) =>
-    setS(p => {
-      const entry = p.dailies[date] || {};
-      const field = date === addDays(today(), 1) ? 'yesterday' : 'today';
-      const current = entry[field] || '';
-      return {
-        ...p,
-        dailies: {
-          ...p.dailies,
-          [date]: { ...entry, [field]: `${current}${current && !current.endsWith('\n') ? '\n' : ''}- ${text}\n` },
-        },
-      };
-    });
 
   // ---------- Barra da sprint (progresso) ----------
   // Progresso da sprint baseado na quantidade de tasks por status
@@ -260,9 +248,9 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
     board,
     backlog,
     daily: <Daily S={S} onField={setDailyField} onSave={() => saveNow(S)} />,
-    today: <Today S={S} onAdd={addLog} onRemove={removeLog} onAddToDaily={addToDaily} />,
     hist,
   };
+  const activeView = views[S.view] ? S.view : 'board';
 
   // ---------- Tela ----------
   return (
@@ -295,7 +283,7 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
           <button className="btn theme-toggle" onClick={toggleTheme} aria-label="Alternar tema">
             {theme === 'dark' ? '☀️ Claro' : '🌙 Escuro'}
           </button>
-          <button className="btn" onClick={() => setSprintDlg(true)}>+ Nova sprint</button>
+          <button className="btn" onClick={() => setSprintDlg({})}>+ Nova sprint</button>
           <button className="btn pri" onClick={() => setTaskDlg({})}>Nova task</button>
         </div>
       </header>
@@ -310,7 +298,7 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
               <h2>Pronto para sua primeira sprint?</h2>
               <p>Defina um objetivo, organize as tasks e acompanhe o progresso em um só lugar.</p>
             </div>
-            <button className="btn pri" onClick={() => setSprintDlg(true)}>Criar primeira sprint</button>
+            <button className="btn pri" onClick={() => setSprintDlg({})}>Criar primeira sprint</button>
           </div>
         ) : (
           <>
@@ -320,7 +308,10 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
                 <h2>{sprint.name}</h2>
                 <p>{sprint.goal || 'Sem objetivo definido'}</p>
               </div>
-              {!sprint.closed && <button className="btn" onClick={closeSprint}>Encerrar sprint</button>}
+              <div className="row">
+                <button className="btn" onClick={() => setSprintDlg(sprint)}>Editar sprint</button>
+                {!sprint.closed && <button className="btn" onClick={closeSprint}>Encerrar sprint</button>}
+              </div>
             </div>
             <div className="progress-heading">
               <span>Progresso da sprint</span>
@@ -343,13 +334,13 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
       {/* Abas */}
       <nav className="tabs" role="tablist">
         {TABS.map(([k, l]) => (
-          <button key={k} className="tab" role="tab" aria-selected={S.view === k}
+          <button key={k} className="tab" role="tab" aria-selected={activeView === k}
             onClick={() => setS(p => ({ ...p, view: k }))}>{l}</button>
         ))}
       </nav>
 
       {/* Conteúdo da aba selecionada */}
-      <main>{views[S.view]}</main>
+      <main>{views[activeView]}</main>
 
       {/* Modais: só existem enquanto estiverem abertos */}
       {taskDlg && (
@@ -357,7 +348,8 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
           onSave={saveTask} onDelete={deleteTask} onClose={() => setTaskDlg(null)} />
       )}
       {sprintDlg && (
-        <SprintDialog nextNumber={S.sprints.length + 1} onSave={saveSprint} onClose={() => setSprintDlg(false)} />
+        <SprintDialog key={sprintDlg.id || 'new'} sprint={sprintDlg} nextNumber={S.sprints.length + 1}
+          onSave={saveSprint} onClose={() => setSprintDlg(null)} />
       )}
       {/* Imagem em tela cheia */}
       {viewer && <ImageViewer src={viewer.src} title={viewer.title} onClose={() => setViewer(null)} />}
