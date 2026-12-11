@@ -12,10 +12,11 @@ function Suggestions({ items, onInsert }) {
   ));
 }
 
-export default function Daily({ S, onField, onSave }) {
+export default function Daily({ S, onField, onSave, onDelete }) {
   const [date, setDate] = useState(today()); // data da daily em edição
   const editorRef = useRef(null);
   const entry = S.dailies[date] || {};
+  const hasSaved = Boolean(S.dailies[date]);
   const doneYesterday = S.tasks.filter(t => t.done_at === addDays(date, -1));
   const doing = S.tasks.filter(t => t.status === 'doing');
   const past = Object.keys(S.dailies).filter(k => k !== date).sort().reverse();
@@ -43,6 +44,12 @@ export default function Daily({ S, onField, onSave }) {
           <textarea value={entry.today || entry.done || ''} onChange={e => onField(date, 'today', e.target.value)} />
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn pri" onClick={onSave}>Salvar daily</button>
+            {hasSaved && (
+              <button type="button" className="btn danger"
+                onClick={() => confirm(`Excluir a daily de ${br(date)}?`) && onDelete(date)}>
+                Excluir daily
+              </button>
+            )}
             <span className="muted" style={{ fontSize: 13 }}>As alterações também são salvas automaticamente.</span>
           </div>
         </div>
@@ -64,7 +71,13 @@ export default function Daily({ S, onField, onSave }) {
                 <div className="panel" key={k}>
                   <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
                     <b>{br(k)}</b>
-                    <button type="button" className="btn" onClick={() => editDaily(k)}>Editar</button>
+                    <div className="row">
+                      <button type="button" className="btn" onClick={() => editDaily(k)}>Editar</button>
+                      <button type="button" className="btn danger"
+                        onClick={() => confirm(`Excluir a daily de ${br(k)}?`) && onDelete(k)}>
+                        Excluir
+                      </button>
+                    </div>
                   </div>
                   <div className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>
                     {yesterdayText && <div><strong>Ontem:</strong> {yesterdayText}</div>}

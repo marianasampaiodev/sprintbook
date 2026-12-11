@@ -70,6 +70,24 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
     setSprintDlg(null);
   };
 
+  // Exclui uma sprint: tasks não concluídas voltam pro backlog e concluídas ficam sem sprint
+  const deleteSprint = id => {
+    setS(p => {
+      const sprints = p.sprints.filter(s => s.id !== id);
+      return {
+        ...p,
+        sprints,
+        cur: p.cur === id ? (sprints[sprints.length - 1]?.id || '') : p.cur,
+        tasks: p.tasks.map(t => (
+          t.sprint === id
+            ? { ...t, sprint: '', status: t.status === 'done' ? 'done' : 'todo' }
+            : t
+        )),
+      };
+    });
+    setSprintDlg(null);
+  };
+
   // Encerra a sprint: tasks não concluídas voltam pro backlog
   const closeSprint = () => {
     const open = tasks.filter(t => t.status !== 'done');
@@ -87,6 +105,14 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   // Atualiza um campo da daily de uma data
   const setDailyField = (date, field, value) =>
     setS(p => ({ ...p, dailies: { ...p.dailies, [date]: { ...(p.dailies[date] || {}), [field]: value } } }));
+
+  // Exclui uma daily salva
+  const deleteDaily = date =>
+    setS(p => {
+      const dailies = { ...p.dailies };
+      delete dailies[date];
+      return { ...p, dailies };
+    });
 
   // ---------- Barra da sprint (progresso) ----------
   // Progresso da sprint baseado na quantidade de tasks por status
@@ -247,7 +273,7 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
   const views = {
     board,
     backlog,
-    daily: <Daily S={S} onField={setDailyField} onSave={() => saveNow(S)} />,
+    daily: <Daily S={S} onField={setDailyField} onSave={() => saveNow(S)} onDelete={deleteDaily} />,
     hist,
   };
   const activeView = views[S.view] ? S.view : 'board';
@@ -349,7 +375,7 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
       )}
       {sprintDlg && (
         <SprintDialog key={sprintDlg.id || 'new'} sprint={sprintDlg} nextNumber={S.sprints.length + 1}
-          onSave={saveSprint} onClose={() => setSprintDlg(null)} />
+          onSave={saveSprint} onDelete={deleteSprint} onClose={() => setSprintDlg(null)} />
       )}
       {/* Imagem em tela cheia */}
       {viewer && <ImageViewer src={viewer.src} title={viewer.title} onClose={() => setViewer(null)} />}

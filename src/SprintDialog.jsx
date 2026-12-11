@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { today, addDays, uid } from './utils';
 
-export default function SprintDialog({ sprint, nextNumber, onSave, onClose }) {
+export default function SprintDialog({ sprint, nextNumber, onSave, onDelete, onClose }) {
   const ref = useRef(null);
   const editing = !!sprint?.id;
   const [f, setF] = useState({
@@ -26,11 +26,19 @@ export default function SprintDialog({ sprint, nextNumber, onSave, onClose }) {
         <div><label>Início</label><input type="date" value={f.start} onChange={set('start')} /></div>
         <div><label>Fim</label><input type="date" value={f.end} onChange={set('end')} /></div>
       </div>
-      <div className="row" style={{ marginTop: 18, justifyContent: 'flex-end' }}>
-        <button className="btn" onClick={() => ref.current.close()}>Cancelar</button>
-        <button className="btn pri" onClick={() => f.name.trim() && onSave({ ...sprint, ...f, name: f.name.trim(), id: sprint?.id || uid(), closed: sprint?.closed ?? false })}>
-          {editing ? 'Salvar alterações' : 'Criar sprint'}
-        </button>
+      <div className="row" style={{ marginTop: 18, justifyContent: 'space-between' }}>
+        {editing ? (
+          <button type="button" className="btn danger"
+            onClick={() => confirm('Excluir esta sprint? As tasks não concluídas voltarão para o backlog.') && onDelete(sprint.id)}>
+            Excluir
+          </button>
+        ) : <span />}
+        <div className="row">
+          <button type="button" className="btn" onClick={() => ref.current.close()}>Cancelar</button>
+          <button type="button" className="btn pri" onClick={() => f.name.trim() && onSave({ ...sprint, ...f, name: f.name.trim(), id: sprint?.id || uid(), closed: sprint?.closed ?? false })}>
+            {editing ? 'Salvar alterações' : 'Criar sprint'}
+          </button>
+        </div>
       </div>
     </dialog>
   );
