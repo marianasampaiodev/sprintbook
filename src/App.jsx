@@ -391,9 +391,9 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
               <strong>{pct}%</strong>
             </div>
             <div className="bar" role="progressbar" aria-label="Progresso da sprint" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100">
-              <i style={{ width: `${total ? (done / total) * 100 : 0}%`, background: 'var(--ok)' }} />
-              <i style={{ width: `${total ? (review / total) * 100 : 0}%`, background: 'var(--warn)' }} />
-              <i style={{ width: `${total ? (doing / total) * 100 : 0}%`, background: 'var(--accent)' }} />
+              <i style={{ width: `${total ? (done / total) * 100 : 0}%`, background: 'var(--st-done)' }} />
+              <i style={{ width: `${total ? (review / total) * 100 : 0}%`, background: 'var(--st-review)' }} />
+              <i style={{ width: `${total ? (doing / total) * 100 : 0}%`, background: 'var(--st-doing)' }} />
             </div>
             <div className="sprint-stats">
               <div><span>Tasks concluídas</span><strong>{done} / {total}</strong></div>
