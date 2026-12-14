@@ -456,7 +456,13 @@ header.top {
   padding: 11px 12px;
   margin-bottom: 8px;
   cursor: grab;
-  transition: border-color 0.14s ease;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+/* Dentro do quadro, o card acompanha a cor da etapa; a prioridade fica no selo */
+.col[data-status] .card {
+  background: var(--surface);
+  background: color-mix(in srgb, var(--st) 8%, var(--surface));
+  border-left-color: var(--st);
 }
 .card:hover { border-color: var(--muted); }
 .card.p-alta { border-left-color: var(--bad); }
