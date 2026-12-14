@@ -41,8 +41,8 @@ export default function PullRequests({ prs, onAdd, onUpdate, onDelete }) {
       </div>
 
       <div className="panel" style={{ marginBottom: 16 }}>
-        <label htmlFor="pr-input">Nome ou link do PR</label>
-        <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <label htmlFor="pr-input" style={{ marginTop: 0 }}>Nome ou link do PR</label>
+        <div className="input-action-row">
           <input
             id="pr-input"
             value={label}
@@ -50,7 +50,7 @@ export default function PullRequests({ prs, onAdd, onUpdate, onDelete }) {
             onKeyDown={e => e.key === 'Enter' && add()}
             placeholder="ex: feat: tela de login ou https://github.com/..."
           />
-          <button type="button" className="btn pri" onClick={add} style={{ flexShrink: 0 }}>
+          <button type="button" className="btn pri" onClick={add}>
             Adicionar PR
           </button>
         </div>
@@ -60,7 +60,7 @@ export default function PullRequests({ prs, onAdd, onUpdate, onDelete }) {
         {prs.length === 0 && <div className="empty">Nenhum PR adicionado ainda.</div>}
         {prs.map(pr => (
           <div className="item" key={pr.id}>
-            <div className="row" style={{ gap: 10, minWidth: 0, flex: '1 1 260px' }}>
+            <div className="pr-main">
               <input
                 type="checkbox"
                 style={{ width: 'auto', flexShrink: 0 }}
@@ -95,15 +95,15 @@ export default function PullRequests({ prs, onAdd, onUpdate, onDelete }) {
                 </span>
               )}
               {pr.approved && (
-                <span className="count-pill" style={{ fontSize: 12, padding: '2px 8px' }}>
+                <span className="count-pill" style={{ fontSize: 11.5, padding: '2px 8px' }}>
                   Aprovado
                 </span>
               )}
             </div>
 
-            <div className="row" style={{ gap: 10, flexShrink: 0 }}>
-              <label className="row" style={{ margin: 0, gap: 6, fontSize: 13 }}>
-                <span className="muted">Data da aprovação</span>
+            <div className="pr-actions">
+              <label className="pr-date-field">
+                <span className="muted">Aprovado em</span>
                 <input
                   type="date"
                   aria-label={`Data da aprovação de ${pr.label}`}

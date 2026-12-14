@@ -7,7 +7,7 @@ function Suggestions({ items, onInsert }) {
   return items.map(t => (
     <div className="sug" key={t.id}>
       <span>{t.title}</span>
-      <button className="btn" onClick={() => onInsert(t.title)}>Inserir</button>
+      <button type="button" className="btn" style={{ flexShrink: 0 }} onClick={() => onInsert(t.title)}>Inserir</button>
     </div>
   ));
 }

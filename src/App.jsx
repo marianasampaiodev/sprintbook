@@ -153,6 +153,21 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
     : left >= 0 ? `${left} dia${left === 1 ? '' : 's'} restante${left === 1 ? '' : 's'}`
     : `Atrasada ${-left} dia${left === -1 ? '' : 's'}`;
 
+  // Alerta quando falta 1 semana (7 dias) ou menos para o fim da sprint aberta
+  const openCount = total - done;
+  const sprintAlert = sprint && !sprint.closed && left <= 7
+    ? {
+        level: left <= 0 ? 'danger' : 'warn',
+        text: left < 0
+          ? `Sprint atrasada há ${-left} dia${left === -1 ? '' : 's'}.`
+          : left === 0
+            ? 'A sprint termina hoje.'
+            : left === 1
+              ? 'Falta 1 dia para o fim da sprint.'
+              : `Faltam ${left} dias para o fim da sprint.`,
+        detail: openCount > 0 ? `${openCount} ${openCount === 1 ? 'task ainda em aberto' : 'tasks ainda em aberto'}.` : 'Todas as tasks concluídas!',
+      }
+    : null;
   // ---------- View: Board (colunas com cards arrastáveis) ----------
   const board = (
     <>
@@ -332,8 +347,14 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
           </span>
           <button className="btn" onClick={onLogout}>Sair</button>
           {/* Alterna entre tema claro e escuro */}
-          <button className="btn theme-toggle" onClick={toggleTheme} aria-label="Alternar tema">
-            {theme === 'dark' ? '☀️ Claro' : '🌙 Escuro'}
+          <button
+            type="button"
+            className="btn theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+            title={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+          >
+            {theme === 'dark' ? '🌙' : '☀️'}
           </button>
           <button className="btn" onClick={() => setSprintDlg({})}>+ Nova sprint</button>
           <button className="btn pri" onClick={() => setTaskDlg({})}>Nova task</button>
@@ -377,8 +398,19 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
             <div className="sprint-stats">
               <div><span>Tasks concluídas</span><strong>{done} / {total}</strong></div>
               <div><span>Período</span><strong>{br(sprint.start)} — {br(sprint.end)}</strong></div>
-              <div><span>Tempo restante</span><strong>{dayTxt}</strong></div>
+              <div>
+                <span>Tempo restante</span>
+                <strong style={sprintAlert ? { color: sprintAlert.level === 'danger' ? 'var(--bad)' : 'var(--warn)' } : undefined}>
+                  {dayTxt}
+                </strong>
+              </div>
             </div>
+            {sprintAlert && (
+              <div className={`sprint-alert sprint-alert-${sprintAlert.level}`} role="status">
+                <strong>{sprintAlert.text}</strong>
+                <span>{sprintAlert.detail}</span>
+              </div>
+            )}
           </>
         )}
       </section>
