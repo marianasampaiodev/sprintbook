@@ -7,6 +7,7 @@ import SprintDialog from './SprintDialog';
 import ImageViewer from './ImageViewer';
 import { PriorityFlag, TagBadge, TaskDate } from './TaskBadges';
 import Daily from './Daily';
+import PullRequests from './PullRequests';
 import { KEY, COLS, TABS, seed, today, br, withDone } from './utils';
 
 // ---------- App principal (recebe os dados já carregados da nuvem) ----------
@@ -121,6 +122,14 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
     setS(nextState);
     return await saveNow(nextState);
   };
+
+  // Pull Requests (S.prs pode não existir em dados antigos, por isso o "|| []")
+  const addPr = pr =>
+    setS(p => ({ ...p, prs: [pr, ...(p.prs || [])] }));
+  const updatePr = (id, patch) =>
+    setS(p => ({ ...p, prs: (p.prs || []).map(pr => (pr.id === id ? { ...pr, ...patch } : pr)) }));
+  const deletePr = id =>
+    setS(p => ({ ...p, prs: (p.prs || []).filter(pr => pr.id !== id) }));
 
   // Exclui uma daily salva
   const deleteDaily = date =>
@@ -290,6 +299,7 @@ function Sprintbook({ S, setS, status, saveNow, user, onLogout }) {
     board,
     backlog,
     daily: <Daily S={S} onField={setDailyField} onSave={saveDaily} onDelete={deleteDaily} />,
+    prs: <PullRequests prs={S.prs || []} onAdd={addPr} onUpdate={updatePr} onDelete={deletePr} />,
     hist,
   };
   const activeView = views[S.view] ? S.view : 'board';
